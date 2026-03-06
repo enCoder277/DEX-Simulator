@@ -1,5 +1,3 @@
----
-
 # DEX Simulator — Constant-Product AMM
 
 ## Short Description
@@ -105,5 +103,3 @@ Requirements: Python 3.8+, console access. Expected output: scenario table in co
 * [Uniswap App](https://app.uniswap.org/) — official Uniswap interface to see pools and swaps in real-time.
 * [Uniswap V2 Whitepaper](https://app.uniswap.org/whitepaper.pdf) — official PDF describing constant-product AMM and formula x·y=k.
 * [Web Archive](https://web.archive.org/) — internet archive for accessing old versions of articles and documentation.
-
----
