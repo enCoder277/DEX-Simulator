@@ -2,7 +2,7 @@ import matplotlib.pyplot as plt
 from decimal import Decimal
 from dex_simulator import Pool, simulate_swap
 
-# функция для построения графика слиппейдж
+# function to plot slippage curve
 def plot_slippage_curve():
 
     pool = Pool(
@@ -16,7 +16,7 @@ def plot_slippage_curve():
     slippages = []
 
     for amount in range(1, 400):
-        # делаем симуляцию свопа для каждой суммы
+        # run a swap simulation for each trade size
         result = simulate_swap(
             pool,
             Decimal(amount),
@@ -26,7 +26,7 @@ def plot_slippage_curve():
         trade_sizes.append(amount)
         slippages.append(float(result.slippage_pct))
 
-    # строим график
+    # plot the slippage vs trade size line
     plt.plot(trade_sizes, slippages)
 
     plt.xlabel("trade size (token a)")

@@ -9,14 +9,14 @@ Direction = Literal["A2B", "B2A"]
 
 @dataclass
 class Pool:
-    # хранит текущие резервы токенов a и b
+    # holds current reserves for token a and token b
     reserve_a: Decimal
     reserve_b: Decimal
 
 
 @dataclass
 class SwapResult:
-    # результат свопа с разными расчетами
+    # result of a swap, with useful metrics included
     amount_out: Decimal
     new_reserve_a: Decimal
     new_reserve_b: Decimal
@@ -27,20 +27,20 @@ class SwapResult:
     k_after: Decimal
 
 
-# функция для расчета цены в пуле
+# simple helper: price in the pool (how many reserve_out per 1 reserve_in)
 def price(reserve_in: Decimal, reserve_out: Decimal) -> Decimal:
-    # просто делим один резерв на другой
+    # just divide reserves to get the current price
     return reserve_out / reserve_in
 
 
-# функция для расчета сколько токенов получаем за amount_in
+# compute how many tokens we get for amount_in (fee applied)
 def amount_out(
     reserve_in: Decimal,
     reserve_out: Decimal,
     amount_in: Decimal,
     fee: Decimal
 ) -> Decimal:
-    # считаем сколько получим токенов после учета комиссии
+    # apply fee and compute output using constant-product formula
     amount_in_with_fee = amount_in * (Decimal(1) - fee)
 
     numerator = reserve_out * amount_in_with_fee
@@ -49,7 +49,7 @@ def amount_out(
     return numerator / denominator
 
 
-# проверяем что входные данные нормальные
+# basic input validation to avoid nonsense values
 def validate_inputs(reserve_in, reserve_out, amount_in, fee):
     if reserve_in <= 0 or reserve_out <= 0:
         raise ValueError("reserves must be positive")
@@ -59,7 +59,7 @@ def validate_inputs(reserve_in, reserve_out, amount_in, fee):
         raise ValueError("fee must be between 0 and 1")
 
 
-# основной своп
+# main swap simulation function
 def simulate_swap(
     pool: Pool,
     amount_in: Decimal,
@@ -76,28 +76,28 @@ def simulate_swap(
 
     validate_inputs(reserve_in, reserve_out, amount_in, fee)
 
-    # сохраним k до свопа для проверки инварианта
+    # save k before swap to check invariant later
     k_before = reserve_in * reserve_out
 
-    # текущая цена до свопа
+    # current price before the swap
     initial_price = price(reserve_in, reserve_out)
 
-    # сколько получаем токенов
+    # calculate how much out we recieve (after fee)
     out = amount_out(reserve_in, reserve_out, amount_in, fee)
 
     new_reserve_in = reserve_in + amount_in
     new_reserve_out = reserve_out - out
 
-    # k после свопа
+    # compute k after swap
     k_after = new_reserve_in * new_reserve_out
 
-    # сколько реально стоит один токен в этой сделке
+    # effective price for this trade (what user actually got)
     effective_price = out / amount_in
 
-    # расчет слippage
+    # slippage = difference between expected price and effective price
     slippage = (initial_price - effective_price) / initial_price * Decimal(100)
 
-    # расчет price impact
+    # price impact = how much the pool price moved after the trade
     price_after = price(new_reserve_in, new_reserve_out)
     price_impact = (initial_price - price_after) / initial_price * Decimal(100)
 
@@ -120,7 +120,7 @@ def simulate_swap(
     )
 
 
-# функция для разделения большой сделки на несколько маленьких
+# split a large trade into multiple smaller trades (simple approach)
 def simulate_split_swap(
     pool: Pool,
     total_amount: Decimal,
@@ -136,7 +136,7 @@ def simulate_split_swap(
     total_out = Decimal(0)
 
     for _ in range(parts):
-        # делаем маленький своп
+        # perform a small swap part
         result = simulate_swap(
             current_pool,
             amount_per_trade,
@@ -144,7 +144,7 @@ def simulate_split_swap(
             direction
         )
         total_out += result.amount_out
-        # обновляем резервы для следующей части
+        # update pool reserves for next iteration
         current_pool = Pool(
             result.new_reserve_a,
             result.new_reserve_b
@@ -153,7 +153,7 @@ def simulate_split_swap(
     return total_out, current_pool
 
 
-# функция для запуска всех сценариев
+# run example scenarios and print readable output
 def run_scenarios():
 
     pool = Pool(
@@ -172,7 +172,7 @@ def run_scenarios():
     print("\nconstant product amm simulation\n")
 
     for name, amount in scenarios:
-        # симуляция
+        # simulate
         result = simulate_swap(pool, amount, fee, "A2B")
 
         print(name)
